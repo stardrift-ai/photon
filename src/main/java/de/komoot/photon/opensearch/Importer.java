@@ -18,6 +18,7 @@ public class Importer implements de.komoot.photon.Importer {
     private BulkRequest.Builder bulkRequest = new BulkRequest.Builder();
     private int todoDocuments = 0;
     private boolean hasPrintedNoUpdates = false;
+    private static final boolean APPEND_MODE = Boolean.getBoolean("photon.append");
 
     public Importer(OpenSearchClient client) {
         this.client = client;
@@ -36,17 +37,14 @@ public class Importer implements de.komoot.photon.Importer {
                     LOGGER.warn("Documents have no place_id. Updates will not be possible.");
                     hasPrintedNoUpdates = true;
                 }
-                bulkRequest.operations(op -> op
-                        .create(i -> i
-                                .index(PhotonIndex.NAME)
-                                .document(doc)));
+                bulkRequest.operations(op -> APPEND_MODE
+                        ? op.index(i -> i.index(PhotonIndex.NAME).document(doc))
+                        : op.create(i -> i.index(PhotonIndex.NAME).document(doc)));
             } else {
                 final String uuid = PhotonDoc.makeUid(placeID, objectId++);
-                bulkRequest.operations(op -> op
-                        .create(i -> i
-                                .index(PhotonIndex.NAME)
-                                .id(uuid)
-                                .document(doc)));
+                bulkRequest.operations(op -> APPEND_MODE
+                        ? op.index(i -> i.index(PhotonIndex.NAME).id(uuid).document(doc))
+                        : op.create(i -> i.index(PhotonIndex.NAME).id(uuid).document(doc)));
             }
             ++todoDocuments;
 
