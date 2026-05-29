@@ -148,7 +148,11 @@ public class App {
 
         try {
             LOGGER.info("Reinitializing database index with languages {}.", String.join(",", dbProperties.getLanguages()));
-            esServer.recreateIndex(dbProperties);
+            if (Boolean.getBoolean("photon.append")) {
+                LOGGER.info("photon.append=true — skipping recreateIndex, appending to existing index.");
+            } else {
+                esServer.recreateIndex(dbProperties);
+            }
         } catch (IOException ex) {
             LOGGER.error("Cannot initialize database", ex);
             return;
